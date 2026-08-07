@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import shutil
@@ -18,7 +19,17 @@ import yaml
 
 from volttron_thread import PlatformConfig, start_platform
 
+FORMATTER = logging.Formatter(
+    fmt="%(asctime)s %(levelname)s %(name)s %(funcName)s:%(lineno)d — %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
 
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.DEBUG)
+console_handler = logging.StreamHandler(sys.stdout)
+console_handler.setFormatter(FORMATTER)
+logger.addHandler(console_handler)
+logger.propagate = False
 
 
 if __name__ == "__main__":
@@ -54,7 +65,8 @@ if __name__ == "__main__":
             sys.exit(process.returncode)
 
     # Only create a new virtual env if we need it.
-    if not Path(env_dir).joinpath("bin/python").exists():
+    if not venv_python.exists():
+        logger.info('Building virtual environment')
         sys.stdout.write("Building virtual environment\n")
         cmd = ["python", "-m", "venv", env_dir]
         exec(cmd)
