@@ -133,9 +133,17 @@ if __name__ == "__main__":
 
                 install_cmd = [
                     str(venv_vctl), "install", "--vip-identity", agent.identity]
+                if agent.priority and agent.priority != 'None':
+                    install_cmd.extend(["--priority", str(agent.priority)])
+                install_cmd.extend(["--agent-start-time", str(agent.agent_start_time)])
+                if agent.tag:
+                    install_cmd.extend(["--tag", agent.tag])
 
                 if not isinstance(config_pth, str) and config_pth.exists():
                     install_cmd.extend(["--agent-config", str(config_pth)])
+
+                if agent.force:
+                    install_cmd.append("--force")
 
                 install_cmd.append(agent.source)
 
