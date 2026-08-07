@@ -11,14 +11,10 @@ then
     mkdir -p "$VOLTTRON_VENV"
 fi
 
-chown -R volttron:volttron $VOLTTRON_DATA_VOLUME
-#chown -R volttron:volttron /startup
-#pwd
-#ls -la
+chown -R "${VOLTTRON_USER}:${VOLTTRON_USER}" "$VOLTTRON_DATA_VOLUME"
 
-# this needs to be set since we write to the home directory for instances.
-export HOME=/home/volttron
-cd /home/volttron
+export HOME="${VOLTTRON_USER_HOME}"
+cd "${VOLTTRON_USER_HOME}"
 
 REINITIALIZE="${REINITIALIZE:=0}"
 
@@ -41,7 +37,7 @@ fi
 
 if [ ! "$@" ]
 then
-    exec runuser -u volttron -- volttron -v
+    exec runuser -u "${VOLTTRON_USER}" -- python /startup/run_volttron.py || true
 else
-    exec runuser -u volttron -- "$@"
+    exec runuser -u "${VOLTTRON_USER}" -- "$@"
 fi
