@@ -175,4 +175,4 @@ if __name__ == "__main__":
     initialized_file.open("wt").write("")
 
     # Keep running until someone shuts it down.
-    platform.join()
+    platform.stop(reason=' to finish platform setup')
