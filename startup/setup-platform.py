@@ -161,9 +161,16 @@ if __name__ == "__main__":
                             str(file)
                         ]
                         if entry.type:
-                            config_store_cmd.append(entry.type)
+                            match entry.type:
+                                case 'csv':
+                                    entry_type = '--csv'
+                                case '--csv':
+                                    entry_type = '--csv'
+                                case _:
+                                    entry_type = '--json'
+                            config_store_cmd.append(entry_type)
 
-                        subprocess.check_call(config_store_cmd)
+                        subprocess.check_call(config_store_cmd, env=subprocess_env)
 
             initialized_file.open("wt").write("")
 
