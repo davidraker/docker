@@ -30,10 +30,31 @@ fi
 
 if [ ! -f "$VOLTTRON_HOME/initialized" ]
 then
-    #su -m volttron -c "python /startup/setup-platform.py"
-    exec runuser -u volttron -- python /startup/setup-platform.py
+    if [[ -f /startup/pre-setup-hook.sh ]]; then
+     echo "Running pre-setup-hook.sh before setup-platform.py"
+      source /startup/pre-setup-hook.sh
+      pre_setup_return=$?
+      if [[ $pre_setup_return -ne 0 ]]; then
+       echo "error running pre-setup-hook.sh"
+       exit $pre_setup_return
+     fi
+    else
+      echo "No pre-setup-hook.sh found, skipping."
+    fi
+    runuser -u "${VOLTTRON_USER}" -- python /startup/setup-platform.py || true
 fi
 
+if [[ -f /startup/pre-startup-hook.sh ]]; then
+    echo "Running pre-startup-hook.sh before launching VOLTTRON"
+    source /startup/pre-startup-hook.sh
+    pre_startup_return=$?
+    if [[ $pre_startup_return -ne 0 ]]; then
+      echo "error running pre-startup-hook.sh"
+      exit $pre_startup_return
+    fi
+else
+    echo "No pre-startup-hook.sh found, skipping."
+fi
 
 if [ ! "$@" ]
 then
