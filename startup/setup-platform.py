@@ -16,107 +16,9 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 import yaml
 
 
-@dataclass
-class ConfigStoreEntry:
-    name: str
-    file: str
-    type: str
+from volttron_thread import PlatformConfig, start_platform
 
 
-@dataclass
-class ServiceConfig:
-    service: str
-    enabled: bool
-    libraries: Optional[List[str]] = field(default_factory=list)
-    kwargs: Dict[str, Any] = field(default_factory=dict)
-
-    @staticmethod
-    def build(service: str, service_config: Dict) -> ServiceConfig:
-        sc = ServiceConfig(service=service, **service_config)
-        return sc
-
-
-@dataclass
-class AgentConfig:
-    identity: str
-    source: str
-    libraries: Optional[List[str]] = field(default_factory=list)
-    config: Optional[str | Dict] = None
-    tag: Optional[str] = None
-    config_store: Dict[str:ConfigStoreEntry] = field(default_factory=dict)
-
-    def __post_init__(self):
-        for name in self.config_store.keys():
-            self.config_store[name] = ConfigStoreEntry(name, self.config_store[name]['file'],
-                                                       self.config_store[name].get('type', ""))
-
-    @staticmethod
-    def build(identity: str, data: Dict) -> AgentConfig:
-        ac = AgentConfig(identity=identity, **data)
-        return ac
-
-
-@dataclass
-class PlatformConfig:
-    vip_address: str
-    instance_name: str
-
-    verbosity: Optional[str] = "-v"
-    services: List[AgentConfig] = field(default_factory=list)
-    agents: List[AgentConfig] = field(default_factory=list)
-
-    @staticmethod
-    def build(file: str) -> PlatformConfig:
-        file = Path(file)
-        if not file.exists():
-            raise ValueError("Invalid file specified for PlatformConfig.build")
-
-        contents = yaml.safe_load(file.open().read())
-        pprint(contents)
-
-        def normailze_dashes(data: Dict) -> Dict:
-            new_dict = {}
-            for k, v in data.items():
-                new_k = k.replace('-', '_')
-                new_dict[new_k] = v
-            return new_dict
-
-        contents['config'] = normailze_dashes(data=contents.get('config', {}))
-
-        vip_address = contents['config'].get('vip_address', 'tcp://127.0.0.1:22916')
-        instance_name = contents['config'].get('instance_name', os.environ['HOSTNAME'])
-
-        pc = PlatformConfig(vip_address=vip_address, instance_name=instance_name)
-
-        for identity, service_config in contents.get("services", {}).items():
-            print(service_config)
-            pc.services.append(ServiceConfig.build(identity, service_config))
-
-        for identity, agent_config in contents.get("agents", {}).items():
-            print(identity)
-            pc.agents.append(AgentConfig.build(identity, agent_config))
-
-        return pc
-
-
-class VolttronThread(threading.Thread):
-
-    def __init__(self, verbosity: str = "-v", *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._verbosity = verbosity
-
-    def run(self):
-        myplatform = subprocess.Popen(["volttron", self._verbosity],
-                                    text=True,
-                                    stderr=subprocess.STDOUT,
-                                    stdout=subprocess.PIPE)
-        with Path(f"{os.environ['VOLTTRON_HOME']}/volttron.log").open("wt") as fp:
-            while myplatform.poll() is None:
-                line = myplatform.stdout.readline()
-                fp.write(line)
-                sys.stdout.write(line)
-                fp.flush()
-                time.sleep(0.00001)
 
 
 if __name__ == "__main__":
@@ -150,25 +52,6 @@ if __name__ == "__main__":
             time.sleep(0.1)
         if process.returncode != 0:
             sys.exit(process.returncode)
-
-    def start_platform(verbosity="-vv") -> VolttronThread:
-        my_platform = VolttronThread(verbosity=verbosity, daemon=True)
-        my_platform.start()
-
-        while True:
-            continue_loop = True
-            try:
-                stdout = subprocess.check_output(["vctl", "peerlist"], text=True)
-                for line in stdout.split():
-                    print(line)
-                    if "platform.control" in line:
-                        continue_loop = False
-                        break
-                if not continue_loop:
-                    break
-            except subprocess.CalledProcessError:
-                time.sleep(2)
-        return my_platform
 
     # Only create a new virtual env if we need it.
     if not Path(env_dir).joinpath("bin/python").exists():
