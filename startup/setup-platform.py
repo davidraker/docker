@@ -3,19 +3,10 @@ from __future__ import annotations
 import logging
 import os
 import subprocess
-import shutil
 import sys
-import threading
 import time
-from dataclasses import dataclass, field
 from pathlib import Path
-from pprint import pprint
-from shutil import copy
-from time import sleep
-from typing import Any, Callable, Dict, Iterable, List, Optional
-
-import yaml
-
+from typing import List
 
 from volttron_thread import PlatformConfig, start_platform
 
