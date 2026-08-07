@@ -1,6 +1,4 @@
-
-# bullseye's default python
-FROM python:3.10-slim-bullseye
+FROM python:3.11-slim AS volttron_base
 
 SHELL [ "bash", "-c" ]
 
