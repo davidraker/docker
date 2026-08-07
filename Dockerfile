@@ -4,12 +4,14 @@ SHELL [ "bash", "-c" ]
 
 RUN apt-get update && apt-get install -y \
     build-essential \
-    openssl \ 
+    openssl \
     libssl-dev \
-    libevent-dev 
-    
-RUN pip install PyYaml
-    #pip install PyYaml
+    libevent-dev
+
+ARG VOLTTRON_USER=volttron
+ARG VOLTTRON_USER_HOME="/home/${VOLTTRON_USER}"
+ARG VOLTTRON_HOME_NAME=volttron_home
+ARG VOLTTRON_VENV_NAME=venv
 
 RUN adduser --disabled-password --gecos "" volttron
 ENV VOLTTRON_DATA_VOLUME=/home/volttron/datavolume
