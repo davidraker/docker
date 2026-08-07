@@ -1,14 +1,14 @@
 
 set -eu
 
-if [ ! -d $VOLTTRON_HOME ]
+if [ ! -d "$VOLTTRON_HOME" ]
 then
-    mkdir -p $VOLTTRON_HOME
+    mkdir -p "$VOLTTRON_HOME"
 fi
 
-if [ ! -d $VOLTTRON_VENV ]
+if [ ! -d "$VOLTTRON_VENV" ]
 then
-    mkdir -p $VOLTTRON_VENV
+    mkdir -p "$VOLTTRON_VENV"
 fi
 
 chown -R volttron:volttron $VOLTTRON_DATA_VOLUME
@@ -22,12 +22,12 @@ cd /home/volttron
 
 REINITIALIZE="${REINITIALIZE:=0}"
 
-if [ $REINITIALIZE != 0 ]
+if [ "$REINITIALIZE" != 0 ]
 then
     if [ -d "${VOLTTRON_HOME}" ]
     then
         echo "Reinitializing"
-        rm "${VOLTTRON_HOME}" -rf
+        rm -rf "${VOLTTRON_HOME}"
     fi
 fi
 
@@ -39,7 +39,7 @@ then
 fi
 
 
-if [ ! $@ ]
+if [ ! "$@" ]
 then
     exec runuser -u volttron -- volttron -v
 else
