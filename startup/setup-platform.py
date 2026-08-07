@@ -172,7 +172,7 @@ if __name__ == "__main__":
 
                         subprocess.check_call(config_store_cmd, env=subprocess_env)
 
-            initialized_file.open("wt").write("")
+    initialized_file.open("wt").write("")
 
     # Keep running until someone shuts it down.
     platform.join()
