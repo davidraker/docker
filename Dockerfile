@@ -13,25 +13,31 @@ ARG VOLTTRON_USER_HOME="/home/${VOLTTRON_USER}"
 ARG VOLTTRON_HOME_NAME=volttron_home
 ARG VOLTTRON_VENV_NAME=venv
 
-RUN adduser --disabled-password --gecos "" volttron
-ENV VOLTTRON_DATA_VOLUME=/home/volttron/datavolume
-ENV VOLTTRON_HOME=${VOLTTRON_DATA_VOLUME}/volttron_home
-ENV VOLTTRON_VENV=${VOLTTRON_DATA_VOLUME}/venv
+ENV VOLTTRON_USER=$VOLTTRON_USER
+ENV VOLTTRON_USER_HOME=$VOLTTRON_USER_HOME
+ENV VOLTTRON_DATA_VOLUME=$VOLTTRON_USER_HOME/datavolume
+ENV VOLTTRON_HOME="${VOLTTRON_DATA_VOLUME}/${VOLTTRON_HOME_NAME}"
+ENV VOLTTRON_VENV="${VOLTTRON_DATA_VOLUME}/${VOLTTRON_VENV_NAME}"
+ENV VIRTUAL_ENV="${VOLTTRON_VENV}"
 ENV PIP_CACHE_DIR=${VOLTTRON_DATA_VOLUME}/cache
+ENV PATH="${VOLTTRON_VENV}/bin:${PATH}"
 
-USER volttron
-WORKDIR /home/volttron
+RUN useradd -m -s /bin/bash ${VOLTTRON_USER}
+
+USER ${VOLTTRON_USER}
+WORKDIR ${VOLTTRON_USER_HOME}
 
 VOLUME $VOLTTRON_DATA_VOLUME
-RUN mkdir -p $VOLTTRON_HOME && \
-    mkdir -p $VOLTTRON_VENV && \
-    mkdir -p $PIP_CACHE_DIR && \
-    mkdir -p /home/volttron/.local && \
-    mkdir -p /home/volttron/.config/pip
+RUN mkdir -p $VOLTTRON_HOME
+RUN mkdir -p $VOLTTRON_VENV
+RUN mkdir -p $PIP_CACHE_DIR
+RUN mkdir -p "${VOLTTRON_USER_HOME}/.local"
+RUN mkdir -p "${VOLTTRON_USER_HOME}/.config/pip"
 
 ENV PATH="${VOLTTRON_VENV}/bin:${PATH}"
+RUN python3 -m venv "${VOLTTRON_VENV}"
 USER root
 COPY startup /startup
-RUN mv /startup/pip.conf /home/volttron/.config/pip
-RUN chown volttron:volttron /startup
+RUN mv /startup/pip.conf "${VOLTTRON_USER_HOME}/.config/pip"
+RUN chown -R "${VOLTTRON_USER}:${VOLTTRON_USER}" /startup
 ENTRYPOINT ["/bin/bash", "/startup/entrypoint.sh"]
