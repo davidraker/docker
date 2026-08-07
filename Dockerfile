@@ -34,8 +34,11 @@ RUN mkdir -p $PIP_CACHE_DIR
 RUN mkdir -p "${VOLTTRON_USER_HOME}/.local"
 RUN mkdir -p "${VOLTTRON_USER_HOME}/.config/pip"
 
-ENV PATH="${VOLTTRON_VENV}/bin:${PATH}"
 RUN python3 -m venv "${VOLTTRON_VENV}"
+RUN pip install --upgrade pip
+RUN pip install volttron
+RUN pip install volttron-platform-lookup
+
 USER root
 COPY startup /startup
 RUN mv /startup/pip.conf "${VOLTTRON_USER_HOME}/.config/pip"
