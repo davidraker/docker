@@ -24,12 +24,12 @@ logger.propagate = False
 
 
 if __name__ == "__main__":
-
-    platform_config_file = os.environ.get("PLATFORM_CONFIG")
+    platform_config_file = os.environ.get("PLATFORM_CONFIG", '/platform_config.yml')
     reinit_platform = os.environ.get("REINITIALIZE")
     volttron_version = os.environ.get("VOLTTRON_VERSION")
     pip_cache_dir = os.environ.get("PIP_CACHE_DIR")
     volttron_home = os.environ.get("VOLTTRON_HOME")
+    config_dir = os.environ.get("CONFIG")
 
     env_dir = os.environ.get("VOLTTRON_VENV")
     if not env_dir:
@@ -126,7 +126,7 @@ if __name__ == "__main__":
                 sys.stdout.write(f"Installing agent {agent.identity}\n")
                 config_pth = ""
                 if isinstance(agent.config, str):
-                    config_pth = Path(f"/config/{agent.config}")
+                    config_pth = Path(f"{config_dir}/{agent.config}")
 
                 install_cmd = [
                     "vctl", "install", "--vip-identity", agent.identity, "--force", "--enable",
@@ -143,7 +143,7 @@ if __name__ == "__main__":
 
                 if agent.config_store:
                     for name, entry in agent.config_store.items():
-                        file = Path(f"/config/{entry.file}")
+                        file = Path(f"{config_dir}/{entry.file}")
                         if not file.exists():
                             raise ValueError(
                                 f"Missing agent config_store file for {agent.identity} {file}")
