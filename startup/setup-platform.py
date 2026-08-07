@@ -95,32 +95,31 @@ if __name__ == "__main__":
             sys.exit(0)
         platform_config = PlatformConfig.build(platform_config_file)
         libs_needed = set()
-        for s in platform_config.services:
-            libs_needed.update(s.libraries)
+        # for s in platform_config.services:
+        #     libs_needed.update(s.libraries)
 
         for a in platform_config.agents:
             libs_needed.update(a.libraries)
 
+        # if platform_config.services:
+        #     service_config_path = Path(f"{os.environ['VOLTTRON_HOME']}/service_config.yml")
+        #     os.makedirs(service_config_path.parent, exist_ok=True)
+        #     service_dict = {}
+        #     for s in platform_config.services:
+        #         service_dict[s.service] = {}
+        #         service_dict[s.service]['kwargs'] = s.kwargs
+        #         service_dict[s.service]['enabled'] = s.enabled
+        #
+        #     yaml.safe_dump(service_dict, service_config_path.open('wt'))
+            
+        # start the platform to install agents
+        platform = start_platform(venv_vctl, subprocess_env, platform_config.verbosity)
         if libs_needed:
             sys.stdout.write("Installing Libraries\n")
             sys.stdout.write("\n".join(libs_needed))
             for lib in libs_needed:
                 cmd = [str(venv_vctl), "install-lib", lib]
                 exec(cmd)
-
-        if platform_config.services:
-            service_config_path = Path(f"{os.environ['VOLTTRON_HOME']}/service_config.yml")
-            os.makedirs(service_config_path.parent, exist_ok=True)
-            service_dict = {}
-            for s in platform_config.services:
-                service_dict[s.service] = {}
-                service_dict[s.service]['kwargs'] = s.kwargs
-                service_dict[s.service]['enabled'] = s.enabled
-
-            yaml.safe_dump(service_dict, service_config_path.open('wt'))
-            
-        # start the platform to install agents
-        platform = start_platform(platform_config.verbosity)
 
         if platform_config.agents:
 
