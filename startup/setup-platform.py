@@ -34,7 +34,14 @@ if __name__ == "__main__":
     env_dir = os.environ.get("VOLTTRON_VENV")
     if not env_dir:
         raise ValueError("Invalid $VOLTTRON_VENV directory specified")
-
+    venv_bin_dir = Path(env_dir).joinpath("bin")
+    venv_python = venv_bin_dir.joinpath("python")
+    venv_pip = venv_bin_dir.joinpath("pip")
+    venv_vctl = venv_bin_dir.joinpath("vctl")
+    # Initialize subprocess environment early so start_platform() has access to it
+    subprocess_env = os.environ.copy()
+    subprocess_env["PATH"] = f"{venv_bin_dir}:{subprocess_env.get('PATH', '')}"
+    subprocess_env["VIRTUAL_ENV"] = env_dir
     def get_path_from_home(path: str = ""):
         """Return a subpath from VOLTTRON_HOME"""
         if not path:
@@ -47,7 +54,8 @@ if __name__ == "__main__":
         process = subprocess.Popen(cmd,
                                    text=True,
                                    stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT)
+                                   stderr=subprocess.STDOUT,
+                                   env=subprocess_env)
         while process.poll() is None:
             line = process.stdout.readline()
             sys.stdout.write(line)
@@ -63,24 +71,21 @@ if __name__ == "__main__":
         exec(cmd)
 
     # Make sure our executable is the one in the virtual environment.
-    sys.executable = Path(env_dir).joinpath("bin/python")
+    sys.executable = str(venv_python)
 
     os.makedirs(get_path_from_home(), exist_ok=True)
-
     # Determine if we need to install volttron into the container.
     initialize_volttron = get_path_from_home("initialize_volttron")
-        
     if not Path(initialize_volttron).exists():
         sys.stdout.write("Installing volttron\n")
-        cmd = ["pip", "install", "volttron", "--upgrade"]
+        cmd = [str(venv_pip), "install", "volttron", "--upgrade"]
         exec(cmd)
         Path(initialize_volttron).write_text("Initialized")
 
     if not platform_config_file:
-        platform = start_platform("-v")
+        platform = start_platform(venv_vctl, subprocess_env, "-v", reason=' to setup platform')
 
     else:
-
         if not Path(platform_config_file).exists():
             raise ValueError(
                 f"PLATFORM_CONFIG file not found {platform_config_file} did you mount properly.")
@@ -88,7 +93,6 @@ if __name__ == "__main__":
         initialized_file = Path(get_path_from_home('initialized'))
         if initialized_file.exists() and not reinit_platform:
             sys.exit(0)
-
         platform_config = PlatformConfig.build(platform_config_file)
         libs_needed = set()
         for s in platform_config.services:
@@ -100,9 +104,9 @@ if __name__ == "__main__":
         if libs_needed:
             sys.stdout.write("Installing Libraries\n")
             sys.stdout.write("\n".join(libs_needed))
-            cmd = ["pip", "install"]
-            cmd.extend(libs_needed)
-            exec(cmd)
+            for lib in libs_needed:
+                cmd = [str(venv_vctl), "install-lib", lib]
+                exec(cmd)
 
         if platform_config.services:
             service_config_path = Path(f"{os.environ['VOLTTRON_HOME']}/service_config.yml")
@@ -129,16 +133,14 @@ if __name__ == "__main__":
                     config_pth = Path(f"{config_dir}/{agent.config}")
 
                 install_cmd = [
-                    "vctl", "install", "--vip-identity", agent.identity, "--force", "--enable",
-                    "--start"
-                ]
+                    str(venv_vctl), "install", "--vip-identity", agent.identity]
 
                 if not isinstance(config_pth, str) and config_pth.exists():
                     install_cmd.extend(["--agent-config", str(config_pth)])
 
                 install_cmd.append(agent.source)
 
-                subprocess.check_call(install_cmd)
+                subprocess.check_call(install_cmd, env=subprocess_env)
                 #exec(install_cmd)
 
                 if agent.config_store:
@@ -148,7 +150,7 @@ if __name__ == "__main__":
                             raise ValueError(
                                 f"Missing agent config_store file for {agent.identity} {file}")
                         config_store_cmd = [
-                            "vctl", "config", "store", agent.identity, name,
+                            str(venv_vctl), "config", "store", agent.identity, name,
                             str(file)
                         ]
                         if entry.type:
