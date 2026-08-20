@@ -101,17 +101,10 @@ if __name__ == "__main__":
         for a in platform_config.agents:
             libs_needed.update(a.libraries)
 
-        # if platform_config.services:
-        #     service_config_path = Path(f"{os.environ['VOLTTRON_HOME']}/service_config.yml")
-        #     os.makedirs(service_config_path.parent, exist_ok=True)
-        #     service_dict = {}
-        #     for s in platform_config.services:
-        #         service_dict[s.service] = {}
-        #         service_dict[s.service]['kwargs'] = s.kwargs
-        #         service_dict[s.service]['enabled'] = s.enabled
-        #
-        #     yaml.safe_dump(service_dict, service_config_path.open('wt'))
-            
+        # Save platform configuration file:
+        platform_config.save(volttron_config_path = Path(get_path_from_home('config')))
+
+
         # start the platform to install agents
         platform = start_platform(venv_vctl, subprocess_env, platform_config.verbosity)
         if libs_needed:

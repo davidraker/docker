@@ -8,10 +8,11 @@ import threading
 import time
 import yaml
 
+from configparser import ConfigParser
 from dataclasses import dataclass, field
 from pathlib import Path
 from pprint import pprint
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 
 FORMATTER = logging.Formatter(
@@ -34,17 +35,17 @@ class ConfigStoreEntry:
     type: str
 
 
-# @dataclass
-# class ServiceConfig:
-#     service: str
-#     enabled: bool
-#     libraries: Optional[List[str]] = field(default_factory=list)
-#     kwargs: Dict[str, Any] = field(default_factory=dict)
-#
-#     @staticmethod
-#     def build(service: str, service_config: Dict) -> ServiceConfig:
-#         sc = ServiceConfig(service=service, **service_config)
-#         return sc
+@dataclass
+class ServiceConfig:
+    service: str
+    enabled: bool
+    libraries: Optional[List[str]] = field(default_factory=list)
+    kwargs: Dict[str, Any] = field(default_factory=dict)
+
+    @staticmethod
+    def build(service: str, service_config: Dict) -> ServiceConfig:
+        sc = ServiceConfig(service=service, **service_config)
+        return sc
 
 
 @dataclass
@@ -85,8 +86,17 @@ class PlatformConfig:
     log_config: str | None = None
     messagebus: str = "zmq"
 
-    verbosity: Optional[str] = "-v"
+    verbosity: Optional[str] = None
     agents: List[AgentConfig] = field(default_factory=list)
+    services: List[ServiceConfig] = field(default_factory=list)
+
+    @staticmethod
+    def normalize_dashes(data: Dict, reverse: bool = False) -> Dict:
+        new_dict = {}
+        for k, v in data.items():
+            new_k = k.replace('_', '-') if reverse else k.replace('-', '_')
+            new_dict[new_k] = v
+        return new_dict
 
     @staticmethod
     def build(file: str) -> PlatformConfig:
@@ -97,19 +107,8 @@ class PlatformConfig:
         contents = yaml.safe_load(file.open().read())
         pprint(contents)
 
-        def normailze_dashes(data: Dict) -> Dict:
-            new_dict = {}
-            for k, v in data.items():
-                new_k = k.replace('-', '_')
-                new_dict[new_k] = v
-            return new_dict
-
-        contents['volttron'] = normailze_dashes(data=contents.get('volttron', contents.pop('config', {})))
-
-        vip_address = contents['volttron'].get('vip_address', 'tcp://127.0.0.1:22916')
-        instance_name = contents['volttron'].get('instance_name', os.environ['HOSTNAME'])
-
-        pc = PlatformConfig(address=vip_address, instance_name=instance_name)
+        contents['volttron'] = PlatformConfig.normalize_dashes(data=contents.get('volttron', contents.pop('config', {})))
+        pc = PlatformConfig(**contents['volttron'])  # address=vip_address, instance_name=instance_name)
 
         # if web_params := contents.get('web'):
         #
@@ -119,6 +118,21 @@ class PlatformConfig:
             pc.agents.append(AgentConfig.build(identity, agent_config))
 
         return pc
+
+    def save(self, volttron_config_path: Path):
+        logger.debug(f'Saving volttron platform configuration to: {volttron_config_path}')
+        volttron_config_parser = ConfigParser()
+        volttron_config_parser.add_section('volttron')
+        for k, v in self.normalize_dashes(self.__dict__, reverse=True).items():
+            if k not in ['agents', 'services'] and v is not None:
+                volttron_config_parser.set('volttron', k, str(v))
+
+        if self.services:
+            for s in self.services:
+                volttron_config_parser.add_section(s.service)
+                for k, v in s.kwargs.items():
+                    volttron_config_parser.set(s.service, k, str(v))
+        volttron_config_parser.write(volttron_config_path.open('w'))
 
 
 class VolttronThread(threading.Thread):
