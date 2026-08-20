@@ -41,7 +41,7 @@ if __name__ == "__main__":
     subprocess_env["PATH"] = f"{venv_bin_dir}:{subprocess_env.get('PATH', '')}"
     subprocess_env["VIRTUAL_ENV"] = env_dir
 
-    platform = start_platform(venv_vctl, subprocess_env, "-v")
+    platform = start_platform(venv_vctl, subprocess_env)
     try:
         print("Running VOLTTRON... Press Ctrl+C to stop.")
         while True:

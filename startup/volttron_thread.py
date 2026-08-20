@@ -148,11 +148,14 @@ class VolttronThread(threading.Thread):
     def run(self):
         if self.pid_file.exists():
             self.pid_file.unlink()
-        self.platform = subprocess.Popen(["volttron", self._verbosity],
+        start_command = (['volttron', '-L', '/startup/logging_setup.yaml']
+                         if self._verbosity is None
+                         else ['volttron', self._verbosity])
+        self.platform = subprocess.Popen(start_command,
                                     text=True,
                                     stderr=subprocess.STDOUT,
                                     stdout=subprocess.PIPE)
-        with Path(f"{os.environ['HOME']}/logs/{os.environ['HOSTNAME']}.log").open("wt") as fp:
+        with Path(f"{os.environ['HOME']}/logs/{os.environ['HOSTNAME']}-volttron.log").open("wt") as fp:
             while self.platform.poll() is None:
                 if self._stop_event.is_set():
                     subprocess.run([self._venv_vctl, "shutdown", "--platform"], env=self._subprocess_env)
@@ -187,7 +190,7 @@ class VolttronThread(threading.Thread):
         if self.pid_file.exists():
             self.pid_file.unlink()
 
-def start_platform(venv_vctl, subprocess_env, verbosity: str = "-vv", reason: str = '') -> VolttronThread:
+def start_platform(venv_vctl, subprocess_env, verbosity: str | None = None, reason: str = '') -> VolttronThread:
     my_platform = VolttronThread(venv_vctl, subprocess_env, verbosity=verbosity, daemon=True)
     my_platform.start()
 

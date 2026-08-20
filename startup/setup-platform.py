@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import time
+
 from pathlib import Path
 from typing import List
 
@@ -66,7 +67,6 @@ if __name__ == "__main__":
     # Only create a new virtual env if we need it.
     if not venv_python.exists():
         logger.info('Building virtual environment')
-        sys.stdout.write("Building virtual environment\n")
         cmd = ["python", "-m", "venv", env_dir]
         exec(cmd)
 
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     # Determine if we need to install volttron into the container.
     initialize_volttron = get_path_from_home("initialize_volttron")
     if not Path(initialize_volttron).exists():
-        sys.stdout.write("Installing volttron\n")
+        logger.info("Installing volttron")
         cmd = [str(venv_pip), "install", "volttron", "--upgrade"]
         exec(cmd)
         Path(initialize_volttron).write_text("Initialized")
@@ -108,18 +108,18 @@ if __name__ == "__main__":
         # start the platform to install agents
         platform = start_platform(venv_vctl, subprocess_env, platform_config.verbosity)
         if libs_needed:
-            sys.stdout.write("Installing Libraries\n")
-            sys.stdout.write("\n".join(libs_needed))
+            logger.info("Installing Libraries")
+            logger.info("\n".join(libs_needed))
             for lib in libs_needed:
                 cmd = [str(venv_vctl), "install-lib", lib]
                 exec(cmd)
 
         if platform_config.agents:
 
-            print("Installing agents.")
+            logger.info("Installing agents.")
 
             for agent in platform_config.agents:
-                sys.stdout.write(f"Installing agent {agent.identity}\n")
+                logger.info(f"Installing agent {agent.identity}")
                 config_pth = ""
                 if isinstance(agent.config, str):
                     config_pth = Path(f"{config_dir}/{agent.config}")
